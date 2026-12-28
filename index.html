@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Habla: prototipo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<style>
+body{margin:0}
+a{color:#0066CC}a:hover{color:#004F9E}
+.app{--ink:#1D1D1F;--mute:#56606B;--sky:#5AC8FA;--tint:#EAF6FF;--line:#DCE6EE;--blue:#0066CC;
+--out:cubic-bezier(.23,1,.32,1);--inout:cubic-bezier(.77,0,.175,1);--drawer:cubic-bezier(.32,.72,0,1);
+position:relative;overflow:hidden;overflow:clip;background:#fff;color:var(--ink);font:400 16px/1.42 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.app *{box-sizing:border-box}
+.app p,.app h1,.app h2,.app h3,.app ol,.app ul{margin:0;padding:0;list-style:none}
+.app h1,.app h2,.app h3{text-wrap:balance;letter-spacing:-.015em}
+.app p{text-wrap:pretty}
+.app ::selection{background:#BFE7FB}
+.app button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation;transition:transform 160ms var(--out),background-color 160ms ease,border-color 160ms ease}
+.app button:active{transform:scale(.97)}
+.app button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;visibility:hidden;transition:transform 420ms var(--drawer),opacity 200ms ease,visibility 0s linear 420ms}
+.scr.on{transform:none;visibility:visible;transition-delay:0s}
+.scr.next{transform:translateX(100%)}
+.scr.prev{transform:translateX(-26%)}
+.top{flex:none;display:flex;align-items:center;gap:4px;padding:14px 24px 10px;background:#fff}
+.note .chev{margin-left:auto}
+.app .note{width:100%;display:flex;align-items:center;gap:12px;min-height:32px;color:#22587A;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.item{border-bottom:1px solid var(--line)}
+.app .ask{display:grid;grid-template-columns:28px minmax(0,1fr) 18px;align-items:center;gap:12px;width:100%;min-height:68px;text-align:left;font-weight:500;color:var(--ink)}
+.ask .chev{color:#6F7F8C}
+.app .play{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--blue);background:var(--tint)}
+.app .back{flex:none;width:44px;height:44px;margin-left:-12px;display:grid;place-items:center;border-radius:12px;color:var(--blue)}
+.app .route{flex:1;min-width:0;min-height:48px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:8px;border-radius:10px}
+.route b{font-weight:600;letter-spacing:-.01em}
+.bar{display:flex;align-items:center;gap:12px;width:100%}
+.segs{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.seg{height:6px;border-radius:3px;background:#DDEAF3;overflow:hidden}
+.seg i{display:block;height:100%;border-radius:3px;background:var(--sky);transform:scaleX(0);transform-origin:left;transition:transform 500ms var(--inout)}
+.seg .f{transform:scaleX(1)}.seg .s{transform:scaleX(.18)}.seg .h{transform:scaleX(.5)}
+.go{display:flex;align-items:center;gap:2px;font-size:14px;font-weight:500;color:var(--blue)}
+.body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.talk{display:flex;flex-direction:column;gap:16px;padding:24px 24px 28px}
+.voz{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:14px;line-height:1.3;color:#22587A;font-variant-numeric:tabular-nums}
+.low{min-height:100%;justify-content:flex-end}
+.app .msg{text-wrap:wrap;max-width:82%;padding:10px 15px;border-radius:20px}
+.bot{align-self:flex-start;background:#F1F4F7;border-bottom-left-radius:6px;transform-origin:left bottom}
+.me{align-self:flex-end;background:#CFEBFC;border-bottom-right-radius:6px;transform-origin:right bottom;}
+.foot{flex:none;padding:16px 24px 24px;border-top:1px solid var(--line);background:#fff}
+.app .cta{display:block;width:100%;min-height:54px;padding:12px 20px;border-radius:16px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:600;line-height:1;border:1.5px solid #9CC4DE;color:#2B536D}
+.num.at{border:2px solid var(--blue);color:var(--blue)}.num.ok{border-color:#CFEBFC;background:#CFEBFC;color:#0B3A5C}
+.was{color:var(--mute)}
+.now{font-weight:600}
+.hl{position:relative;z-index:0;white-space:nowrap;margin:0 3px}
+.hl::before{content:"";position:absolute;z-index:-1;inset:1px -4px 0;border-radius:5px;background:#A9DFFA;transform-origin:left}
+.lit .hl::before{animation:wipe 480ms var(--inout) 360ms both}
+.lit .pair + .pair .hl::before{animation-delay:460ms}
+@keyframes wipe{from{transform:scaleX(0)}}
+.card{border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 12px}
+.fold{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows 260ms var(--out),opacity 200ms ease,visibility 0s linear 260ms}
+.fold.open{grid-template-rows:1fr;visibility:visible;opacity:1;transition-delay:0s}
+.fold > div{overflow:hidden;min-height:0}
+.app .more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:14px;color:var(--blue);font-weight:500}
+.chev{transition:transform 260ms var(--out)}
+.chev.up{transform:rotate(180deg)}
+.enter{animation:enter 260ms var(--out) both}
+.enter.late{animation-delay:60ms}
+@keyframes enter{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.app .dots{display:flex;gap:5px;padding:17px 16px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#7C8A97;animation:dot 1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:140ms}.dots i:nth-child(3){animation-delay:280ms}
+@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.turn{border-color:transparent;transition:border-color 200ms ease;height:252px;display:flex;flex-direction:column;justify-content:center}
+.talkrow{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center}
+.app .side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;border-radius:14px;font-size:14px;font-weight:500;color:var(--blue)}
+.app .mic{position:relative;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--blue)}
+.app .mic:active{transform:scale(.95)}
+.mic svg{grid-area:1/1;transition:opacity 180ms ease,transform 180ms var(--out)}
+.mic .ico-stop{opacity:0;transform:scale(.8)}
+.live .mic .ico-mic{opacity:0;transform:scale(.8)}
+.live .mic .ico-stop{opacity:1;transform:none}
+.halo{position:absolute;inset:0;border-radius:50%;background:var(--sky);opacity:0;z-index:-1}
+.live .halo{animation:halo 1.8s var(--out) infinite}
+.live .halo + .halo{animation-delay:.9s}
+@keyframes halo{from{opacity:.55;transform:none}to{opacity:0;transform:scale(1.55)}}
+.meter{display:flex;align-items:center;justify-content:center;gap:4px;height:32px}
+.meter i{width:4px;height:28px;border-radius:2px;background:var(--sky);transform:scaleY(.18)}
+.live .meter i{animation:meter 700ms ease-in-out infinite alternate}
+@keyframes meter{from{transform:scaleY(.2)}to{transform:scaleY(1)}}
+.caret{display:inline-block;width:2px;height:1.05em;margin-left:3px;vertical-align:-.18em;border-radius:1px;background:var(--blue);animation:caret 900ms steps(2,jump-none) infinite}
+@keyframes caret{from{opacity:1}to{opacity:0}}
+.turn.ready{border-color:var(--line)}
+.app .opt{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;text-align:left;border:1px solid #BCD9EC;border-radius:16px;background:#fff}
+.veil{position:absolute;inset:0;background:rgba(12,38,58,.36);opacity:0;visibility:hidden;transition:opacity 300ms var(--out),visibility 0s linear 300ms}
+.veil.on{opacity:1;visibility:visible;transition-delay:0s}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:0 24px 32px;visibility:hidden;transform:translateY(100%);transition:transform 380ms var(--drawer),opacity 200ms ease,visibility 0s linear 380ms}
+.sheet.on{transform:none;visibility:visible;transition-duration:480ms,200ms,0s;transition-delay:0s}
+.sheet::after{content:"";position:absolute;left:0;right:0;top:100%;height:120px;background:#fff}
+.grab{touch-action:none;cursor:grab;padding:10px 0 14px}
+.grab:active{cursor:grabbing}
+.step{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:14px;min-height:64px}
+.step .num{width:32px;height:32px}
+.rail{position:absolute;left:15px;top:-16px;width:2px;height:32px;background:#DDEAF3}.rail.none{display:none}
+.rail i{display:none;height:100%;background:var(--sky);transform-origin:top}.rail.lit i{display:block}
+.sheet.on .rail i{animation:rail 320ms var(--inout) 300ms both}
+@keyframes rail{from{transform:scaleY(0)}}
+.here{font-size:15px;color:var(--mute)}
+.sheet.on .here{animation:here 220ms var(--out) 520ms both}
+@keyframes here{from{opacity:0;transform:translateX(-6px)}}
+@media (hover:hover) and (pointer:fine){.app .cta:hover{background:#0059B3}.app .opt:hover,.app .more:hover{background:var(--tint)}.app .play:hover{background:#D3EDFD}.app .back:hover{background:var(--tint)}}
+@media (prefers-reduced-motion:reduce){
+.app button:active{transform:none}
+.scr,.scr.next,.scr.prev{transform:none;opacity:0}.scr.on{opacity:1}
+.scr{transition:opacity 200ms ease,visibility 0s linear 200ms}
+.sheet{transform:none;opacity:0;transition:opacity 200ms ease,visibility 0s linear 200ms}.sheet.on{opacity:1;transition-duration:200ms,0s}
+.fold,.chev,.seg i{transition:none}
+.lit .hl::before,.sheet.on .rail i,.sheet.on .here,.dots i,.live .halo,.live .meter i,.caret{animation:none}
+.mic svg{transition:opacity 180ms ease}.live .meter i{transform:scaleY(.6)}
+.enter{animation:soft 200ms ease both}
+}
+@keyframes soft{from{opacity:0}}
+
+html,body{height:100%}
+body{background:#E3EEF5}
+#app{min-height:100%;display:grid;place-items:center}
+.app{width:min(390px,100vw)!important;height:min(844px,calc(100vh - 32px))!important;height:min(844px,calc(100dvh - 32px))!important;border-radius:32px;box-shadow:0 12px 40px rgba(20,60,90,.14)}
+@media (max-width:500px),(max-height:500px){
+body{background:#fff}
+.app{width:100vw!important;height:100vh!important;height:100dvh!important;border-radius:0;box-shadow:none}
+.top{padding-top:max(14px,env(safe-area-inset-top))}
+.foot{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<template id="t"><div class="app" style="width: 390px; height: 844px">
+
+<section class="scr {{ chatCls }}" aria-label="Conversación terminada">
+<header class="top">
+<button class="route" onClick="{{ openRoute }}" aria-label="Sesión 1 de 5. Ver mi ruta">
+<b>Sesión 1 de 5</b>
+<span class="bar"><span class="segs"><span class="seg"><i class="{{ g1 }}"></i></span><span class="seg"><i class="{{ g2 }}"></i></span><span class="seg"><i class="{{ g3 }}"></i></span><span class="seg"><i class="{{ g4 }}"></i></span><span class="seg"><i class="{{ g5 }}"></i></span></span><span class="go">Mi ruta <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500 10.500 8 6 12.500"></path></svg></span></span>
+</button>
+</header>
+<div class="body" tabindex="0" aria-label="Conversación">
+<div class="talk" lang="en">
+<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px">
+<svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M11 3h12a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-9l-6.4 4.3A1 1 0 0 1 6 30.500V25.300A8 8 0 0 1 3 19v-8a8 8 0 0 1 8-8Z" fill="#5AC8FA"></path><path d="M11.500 12.500v5M17 9.500v11M22.500 12.500v5" stroke="#0B3A5C" stroke-width="2.600" stroke-linecap="round"></path></svg>
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -0.03em">habla</span>
+</div>
+<p class="msg bot">Hi Camila! Tell me about yourself.</p>
+<div class="msg me"><button class="note" onClick="{{ note1 }}" aria-expanded="{{ n1 }}" aria-label="Respuesta de Camila, 0:09. Ver el texto"><svg width="104" height="22" viewBox="0 0 104 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 1v20M7 2v18M12 8v6M17 7v8M22 3v16M27 7v8M32 8v6M37 8v6M42 1v20M47 5v12M52 6v10M57 7v8M62 6v10M67 4v14M72 1v20M77 3v16M82 3v16M87 1v20M92 7v8M97 8v6M102 6v10"></path></svg><span>0:09</span><svg class="chev {{ nc1 }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
+<div class="fold {{ nf1 }}"><div><p style="padding-top: 8px">Hi! I am data analyst and I have 31 years. I work in a retail company since four years.</p></div></div></div>
+<p class="msg bot">What project are you most proud of?</p>
+<div class="msg me"><button class="note" onClick="{{ note2 }}" aria-expanded="{{ n2 }}" aria-label="Respuesta de Camila, 0:08. Ver el texto"><svg width="94" height="22" viewBox="0 0 94 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 5v12M7 6v10M12 7v8M17 6v10M22 4v14M27 1v20M32 3v16M37 3v16M42 1v20M47 7v8M52 8v6M57 6v10M62 8v6M67 5v12M72 4v14M77 4v14M82 8v6M87 5v12M92 2v18"></path></svg><span>0:08</span><svg class="chev {{ nc2 }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
+<div class="fold {{ nf2 }}"><div><p style="padding-top: 8px">Last year I make a dashboard for the sales team. Before, they do all the reports by hand.</p></div></div></div>
+<p class="msg bot">What was the result?</p>
+<div class="msg me"><button class="note" onClick="{{ note3 }}" aria-expanded="{{ n3 }}" aria-label="Respuesta de Camila, 0:12. Ver el texto"><svg width="124" height="22" viewBox="0 0 124 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8v6M7 6v10M12 8v6M17 4v14M22 6v10M27 5v12M32 7v8M37 4v14M42 4v14M47 3v16M52 4v14M57 7v8M62 1v20M67 4v14M72 2v18M77 1v20M82 5v12M87 5v12M92 3v16M97 1v20M102 1v20M107 1v20M112 1v20M117 2v18M122 8v6"></path></svg><span>0:12</span><svg class="chev {{ nc3 }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
+<div class="fold {{ nf3 }}"><div><p style="padding-top: 8px">The team saved ten hours every week, and my boss was very exciting with the results. We win more time for analyze the data.</p></div></div></div>
+<p class="msg bot">Why do you want this job?</p>
+<div class="msg me"><button class="note" onClick="{{ note4 }}" aria-expanded="{{ n4 }}" aria-label="Respuesta de Camila, 0:07. Ver el texto"><svg width="79" height="22" viewBox="0 0 79 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 1v20M7 5v12M12 6v10M17 7v8M22 6v10M27 4v14M32 1v20M37 3v16M42 3v16M47 1v20M52 7v8M57 8v6M62 6v10M67 8v6M72 5v12M77 4v14"></path></svg><span>0:07</span><svg class="chev {{ nc4 }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
+<div class="fold {{ nf4 }}"><div><p style="padding-top: 8px">Because I want to grow and I can to learn from a international team.</p></div></div></div>
+<p class="msg bot">Great work, Camila. That's the end of this session.</p>
+</div>
+</div>
+<footer class="foot">
+<p style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0066CC" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"></circle><path d="m6.500 10.300 2.400 2.400 4.700-5"></path></svg>Práctica terminada</p>
+<button class="cta" onClick="{{ toResults }}">Ver mis resultados</button>
+</footer>
+</section>
+
+<section class="scr {{ resCls }}" aria-label="Resultados">
+<header class="top">
+<button class="back" onClick="{{ toChat }}" aria-label="Volver a la conversación"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"></path></svg></button>
+<button class="route" onClick="{{ openRoute }}" aria-label="Sesión 1 de 5. Ver mi ruta">
+<b>Sesión 1 de 5</b>
+<span class="bar"><span class="segs"><span class="seg"><i class="{{ g1 }}"></i></span><span class="seg"><i class="{{ g2 }}"></i></span><span class="seg"><i class="{{ g3 }}"></i></span><span class="seg"><i class="{{ g4 }}"></i></span><span class="seg"><i class="{{ g5 }}"></i></span></span><span class="go">Mi ruta <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500 10.500 8 6 12.500"></path></svg></span></span>
+</button>
+</header>
+<div class="body" data-results>
+<div style="display: flex; flex-direction: column; padding: 20px 24px 32px">
+<p style="display: flex; align-items: center; gap: 8px; color: #22587A; font-weight: 500"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"></circle><path d="m6.500 10.300 2.400 2.400 4.700-5"></path></svg>Contaste un resultado concreto</p>
+<h1 style="font-size: 28px; line-height: 1.15; font-weight: 700; margin-top: 20px">Tus 3 mejoras</h1>
+<article style="margin-top: 24px; background: #EAF6FF; border-radius: 24px; padding: 24px">
+<p style="font-weight: 500; color: #22587A">Empieza por aquí</p>
+<h2 style="font-size: 23px; line-height: 1.2; font-weight: 700; margin-top: 6px">Cuenta tus logros en pasado</h2>
+<div class="pair" lang="en" style="margin-top: 22px"><p class="was">I make a dashboard</p><p class="now" style="font-size: 20px; margin-top: 2px">I <span class="hl">made</span> a dashboard</p></div>
+<p style="margin-top: 22px">Así se entiende que ya lo lograste.</p>
+</article>
+<div style="margin-top: 16px">
+<div class="item"><button class="ask" onClick="{{ open2 }}" aria-expanded="{{ o2 }}"><span class="num">2</span><span>Di cuánto tiempo llevas</span><svg class="chev {{ oc2 }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
+<div class="fold {{ of2 }}"><div><div style="padding: 0 0 20px 40px"><p class="was" lang="en">I work since four years</p><p class="now" lang="en">I've worked for four years</p><p style="margin-top: 8px; color: #56606B">Es de lo primero que te van a preguntar.</p></div></div></div></div>
+<div class="item"><button class="ask" onClick="{{ open3 }}" aria-expanded="{{ o3 }}"><span class="num">3</span><span>Di cómo se sintió alguien</span><svg class="chev {{ oc3 }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
+<div class="fold {{ of3 }}"><div><div style="padding: 0 0 20px 40px"><p class="was" lang="en">My boss was very exciting</p><p class="now" lang="en">My boss was very excited</p><p style="margin-top: 8px; color: #56606B"><span lang="en">Excited</span> es como se siente una persona.</p></div></div></div></div>
+</div>
+<button class="more" style="margin-top: 16px" onClick="{{ toggleList }}" aria-expanded="{{ listOpen }}">{{ moreLabel }} <svg class="chev {{ chevCls }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
+<div class="fold {{ foldCls }}"><div>
+<ul style="padding-top: 8px">
+<sc-for list="{{ details }}" as="d" hint-placeholder-count="7">
+<li lang="en" style="padding: 14px 0; border-bottom: 1px solid #E6EEF4"><p class="was">{{ d.was }}</p><p style="font-weight: 500">{{ d.now }}</p></li>
+</sc-for>
+</ul>
+</div></div>
+</div>
+</div>
+<footer class="foot">
+<button class="cta" onClick="{{ toPractice }}" style="display: flex; align-items: center; justify-content: center; gap: 8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"></path></svg>Practicar este punto ahora</button>
+</footer>
+</section>
+
+<section class="scr {{ s2Cls }}" aria-label="Práctica">
+<header class="top">
+<button class="back" onClick="{{ toResults }}" aria-label="Volver a mis resultados"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"></path></svg></button>
+<button class="route" onClick="{{ openRoute }}" aria-label="{{ sesLabel }}. Ver mi ruta">
+<b>{{ sesLabel }}</b>
+<span class="bar"><span class="segs"><span class="seg"><i class="{{ g1 }}"></i></span><span class="seg"><i class="{{ g2 }}"></i></span><span class="seg"><i class="{{ g3 }}"></i></span><span class="seg"><i class="{{ g4 }}"></i></span><span class="seg"><i class="{{ g5 }}"></i></span></span><span class="go">Mi ruta <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500 10.500 8 6 12.500"></path></svg></span></span>
+</button>
+</header>
+<p style="flex: none; padding: 14px 24px 16px; font-weight: 600; text-align: center">{{ focus }}</p>
+<div class="body" data-talk>
+<div class="talk low" lang="en" aria-live="polite">
+<sc-for list="{{ log }}" as="m" hint-placeholder-count="1">
+<p class="msg enter {{ m.cls }}"><sc-if value="{{ m.time }}" hint-placeholder-val="{{ false }}"><span class="voz"><svg width="44" height="14" viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 6v2M7 4v6M12 2v10M17 5v4M22 3v8M27 1v12M32 5v4M37 3v8M42 6v2"></path></svg>{{ m.time }}</span></sc-if>{{ m.text }}</p>
+</sc-for>
+<sc-if value="{{ live }}" hint-placeholder-val="{{ false }}">
+<p class="msg me enter" aria-live="off"><span class="voz"><svg width="44" height="14" viewBox="0 0 44 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 6v2M7 4v6M12 2v10M17 5v4M22 3v8M27 1v12M32 5v4M37 3v8M42 6v2"></path></svg>{{ clock }}</span>{{ heard }}<span class="caret"></span></p>
+</sc-if>
+<sc-if value="{{ typing }}" hint-placeholder-val="{{ false }}">
+<div class="msg bot enter dots" role="img" aria-label="Escribiendo"><i></i><i></i><i></i></div>
+</sc-if>
+</div>
+</div>
+<footer class="foot turn {{ turnCls }}">
+<sc-if value="{{ showMic }}" hint-placeholder-val="{{ true }}">
+<div class="enter {{ liveCls }}" style="display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; height: 100%">
+<sc-if value="{{ showHint }}" hint-placeholder-val="{{ false }}">
+<div class="enter"><h2 style="font-size: 20px; line-height: 1.25; font-weight: 700; text-align: center">Casi. Cuéntalo en pasado</h2></div>
+</sc-if>
+<sc-if value="{{ showMeter }}" hint-placeholder-val="{{ true }}">
+<div class="meter" aria-hidden="true"><i style="animation-delay: -0ms; animation-duration: 460ms"></i><i style="animation-delay: -211ms; animation-duration: 633ms"></i><i style="animation-delay: -422ms; animation-duration: 806ms"></i><i style="animation-delay: -633ms; animation-duration: 569ms"></i><i style="animation-delay: -144ms; animation-duration: 742ms"></i><i style="animation-delay: -355ms; animation-duration: 505ms"></i><i style="animation-delay: -566ms; animation-duration: 678ms"></i><i style="animation-delay: -77ms; animation-duration: 851ms"></i><i style="animation-delay: -288ms; animation-duration: 614ms"></i><i style="animation-delay: -499ms; animation-duration: 787ms"></i><i style="animation-delay: -10ms; animation-duration: 550ms"></i><i style="animation-delay: -221ms; animation-duration: 723ms"></i><i style="animation-delay: -432ms; animation-duration: 486ms"></i><i style="animation-delay: -643ms; animation-duration: 659ms"></i><i style="animation-delay: -154ms; animation-duration: 832ms"></i><i style="animation-delay: -365ms; animation-duration: 595ms"></i><i style="animation-delay: -576ms; animation-duration: 768ms"></i></div>
+</sc-if>
+<div>
+<div class="talkrow">
+<sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}"><button class="side" onClick="{{ openExamples }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.500 3.500V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM8 9.500h8M8 13h5"></path></svg>Ejemplos</button></sc-if>
+<sc-if value="{{ live }}" hint-placeholder-val="{{ false }}"><button class="side" onClick="{{ cancel }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"></path></svg>Cancelar</button></sc-if>
+<div style="position: relative; z-index: 0; width: 84px; height: 84px; grid-column: 2"><span class="halo"></span><span class="halo"></span><button class="mic" onClick="{{ tapMic }}" aria-label="{{ micLabel }}"><span style="display: contents"><svg class="ico-mic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"></path></svg><svg class="ico-stop" width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.500" y="5.500" width="13" height="13" rx="3"></rect></svg></span></button></div>
+</div>
+<p style="text-align: center; font-weight: 600; margin-top: 10px" aria-live="polite">{{ micLabel }}</p>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ showOpts }}" hint-placeholder-val="{{ false }}">
+<div class="enter" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between"><p style="font-weight: 600">Respuestas de ejemplo</p><button class="back" style="margin-right: -10px" onClick="{{ closeExamples }}" aria-label="Volver al micrófono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"></path></svg></button></div>
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="2">
+<button class="opt" onClick="{{ o.pick }}"><span lang="en">{{ o.text }}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ showGood }}" hint-placeholder-val="{{ false }}">
+<div class="enter late" style="display: flex; flex-direction: column; gap: 24px; text-align: center">
+<div><h2 style="font-size: 22px; line-height: 1.2; font-weight: 700">{{ winTitle }}</h2><p style="margin-top: 6px; color: #56606B">{{ winNote }}</p></div>
+<button class="cta" onClick="{{ goNext }}">{{ nextLabel }}</button>
+</div>
+</sc-if>
+</footer>
+</section>
+
+<div class="veil {{ sheetCls }}" onClick="{{ closeRoute }}" aria-hidden="true"></div>
+<section class="sheet {{ sheetCls }}" role="dialog" aria-label="Mi ruta" onKeyDown="{{ sheetKey }}">
+<div class="grab" onPointerDown="{{ dragStart }}" onPointerMove="{{ dragMove }}" onPointerUp="{{ dragEnd }}" onPointerCancel="{{ dragEnd }}">
+<div style="width: 40px; height: 5px; border-radius: 3px; background: #C3D3DF; margin: 0 auto 10px"></div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="font-size: 28px; line-height: 1.15; font-weight: 700">Mi ruta</h1>
+<button class="back" style="margin-right: -10px" data-close onClick="{{ closeRoute }}" aria-label="Cerrar mi ruta"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"></path></svg></button>
+</div>
+</div>
+<ol>
+<sc-for list="{{ steps }}" as="p" hint-placeholder-count="5">
+<li class="step"><span class="rail {{ p.rail }}"><i></i></span><span class="num {{ p.numCls }}"><sc-if value="{{ p.done }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Completada"><path d="m4 9.500 3.300 3.300L14 5.800"></path></svg></sc-if><sc-if value="{{ p.pending }}" hint-placeholder-val="{{ true }}">{{ p.n }}</sc-if></span><span style="font-weight: {{ p.weight }}">{{ p.name }}</span><sc-if value="{{ p.here }}" hint-placeholder-val="{{ false }}"><span class="here">Vas aquí</span></sc-if><sc-if value="{{ p.can }}" hint-placeholder-val="{{ true }}"><button class="play" onClick="{{ p.go }}" aria-label="{{ p.goLabel }}"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M6 4.200v9.600a.8.8 0 0 0 1.220.68l7.600-4.800a.8.8 0 0 0 0-1.360l-7.600-4.800A.8.8 0 0 0 6 4.200Z"></path></svg></button></sc-if></li>
+</sc-for>
+</ol>
+<sc-if value="{{ hasNext }}" hint-placeholder-val="{{ true }}">
+<button class="cta" style="margin-top: 24px" onClick="{{ goCurrent }}">{{ currentLabel }}</button>
+</sc-if>
+</section>
+</div></template>
+<script>/* Preact 10.24.3, MIT License, (c) Jason Miller */
+!function(n){"function"==typeof define&&define.amd?define(n):n()}(function(){var n,l,t,u,i,o,e,r,f,c,s,a,h,p=65536,v=1<<17,d={},y=[],w=/acit|ex(?:s|g|n|p|$)|rph|grid|ows|mnc|ntw|ine[ch]|zoo|^ord|itera/i,_=Array.isArray;function g(n,l){for(var t in l)n[t]=l[t];return n}function m(n){n&&n.parentNode&&n.parentNode.removeChild(n)}function b(l,t,u){var i,o,e,r={};for(e in t)"key"==e?i=t[e]:"ref"==e?o=t[e]:r[e]=t[e];if(arguments.length>2&&(r.children=arguments.length>3?n.call(arguments,2):u),"function"==typeof l&&null!=l.defaultProps)for(e in l.defaultProps)void 0===r[e]&&(r[e]=l.defaultProps[e]);return k(l,r,i,o,null)}function k(n,u,i,o,e){var r={type:n,props:u,key:i,ref:o,__k:null,__:null,__b:0,__e:null,__d:void 0,__c:null,constructor:void 0,__v:null==e?++t:e,__i:-1,__u:0};return null==e&&null!=l.vnode&&l.vnode(r),r}function C(n){return n.children}function x(n,l){this.props=n,this.context=l}function S(n,l){if(null==l)return n.__?S(n.__,n.__i+1):null;for(var t;l<n.__k.length;l++)if(null!=(t=n.__k[l])&&null!=t.__e)return t.__e;return"function"==typeof n.type?S(n):null}function M(n){var l,t;if(null!=(n=n.__)&&null!=n.__c){for(n.__e=n.__c.base=null,l=0;l<n.__k.length;l++)if(null!=(t=n.__k[l])&&null!=t.__e){n.__e=n.__c.base=t.__e;break}return M(n)}}function P(n){(!n.__d&&(n.__d=!0)&&i.push(n)&&!$.__r++||o!==l.debounceRendering)&&((o=l.debounceRendering)||e)($)}function $(){var n,t,u,o,e,f,c,s;for(i.sort(r);n=i.shift();)n.__d&&(t=i.length,o=void 0,f=(e=(u=n).__v).__e,c=[],s=[],u.__P&&((o=g({},e)).__v=e.__v+1,l.vnode&&l.vnode(o),O(u.__P,o,e,u.__n,u.__P.namespaceURI,32&e.__u?[f]:null,c,null==f?S(e):f,!!(32&e.__u),s),o.__v=e.__v,o.__.__k[o.__i]=o,V(c,o,s),o.__e!=f&&M(o)),i.length>t&&i.sort(r));$.__r=0}function I(n,l,t,u,i,o,e,r,f,c,s){var a,h,v,w,_,g=u&&u.__k||y,m=l.length;for(t.__d=f,A(t,l,g),f=t.__d,a=0;a<m;a++)null!=(v=t.__k[a])&&(h=-1===v.__i?d:g[v.__i]||d,v.__i=a,O(n,v,h,i,o,e,r,f,c,s),w=v.__e,v.ref&&h.ref!=v.ref&&(h.ref&&z(h.ref,null,v),s.push(v.ref,v.__c||w,v)),null==_&&null!=w&&(_=w),v.__u&p||h.__k===v.__k?f=E(v,f,n):"function"==typeof v.type&&void 0!==v.__d?f=v.__d:w&&(f=w.nextSibling),v.__d=void 0,v.__u&=-196609);t.__d=f,t.__e=_}function A(n,l,t){var u,i,o,e,r,f=l.length,c=t.length,s=c,a=0;for(n.__k=[],u=0;u<f;u++)null!=(i=l[u])&&"boolean"!=typeof i&&"function"!=typeof i?(e=u+a,(i=n.__k[u]="string"==typeof i||"number"==typeof i||"bigint"==typeof i||i.constructor==String?k(null,i,null,null,null):_(i)?k(C,{children:i},null,null,null):void 0===i.constructor&&i.__b>0?k(i.type,i.props,i.key,i.ref?i.ref:null,i.__v):i).__=n,i.__b=n.__b+1,o=null,-1!==(r=i.__i=F(i,t,e,s))&&(s--,(o=t[r])&&(o.__u|=v)),null==o||null===o.__v?(-1==r&&a--,"function"!=typeof i.type&&(i.__u|=p)):r!==e&&(r==e-1?a--:r==e+1?a++:(r>e?a--:a++,i.__u|=p))):i=n.__k[u]=null;if(s)for(u=0;u<c;u++)null!=(o=t[u])&&0==(o.__u&v)&&(o.__e==n.__d&&(n.__d=S(o)),N(o,o))}function E(n,l,t){var u,i;if("function"==typeof n.type){for(u=n.__k,i=0;u&&i<u.length;i++)u[i]&&(u[i].__=n,l=E(u[i],l,t));return l}n.__e!=l&&(l&&n.type&&!t.contains(l)&&(l=S(n)),t.insertBefore(n.__e,l||null),l=n.__e);do{l=l&&l.nextSibling}while(null!=l&&8===l.nodeType);return l}function F(n,l,t,u){var i=n.key,o=n.type,e=t-1,r=t+1,f=l[t];if(null===f||f&&i==f.key&&o===f.type&&0==(f.__u&v))return t;if(u>(null!=f&&0==(f.__u&v)?1:0))for(;e>=0||r<l.length;){if(e>=0){if((f=l[e])&&0==(f.__u&v)&&i==f.key&&o===f.type)return e;e--}if(r<l.length){if((f=l[r])&&0==(f.__u&v)&&i==f.key&&o===f.type)return r;r++}}return-1}function H(n,l,t){"-"===l[0]?n.setProperty(l,null==t?"":t):n[l]=null==t?"":"number"!=typeof t||w.test(l)?t:t+"px"}function L(n,l,t,u,i){var o;n:if("style"===l)if("string"==typeof t)n.style.cssText=t;else{if("string"==typeof u&&(n.style.cssText=u=""),u)for(l in u)t&&l in t||H(n.style,l,"");if(t)for(l in t)u&&t[l]===u[l]||H(n.style,l,t[l])}else if("o"===l[0]&&"n"===l[1])o=l!==(l=l.replace(/(PointerCapture)$|Capture$/i,"$1")),l=l.toLowerCase()in n||"onFocusOut"===l||"onFocusIn"===l?l.toLowerCase().slice(2):l.slice(2),n.l||(n.l={}),n.l[l+o]=t,t?u?t.t=u.t:(t.t=f,n.addEventListener(l,o?s:c,o)):n.removeEventListener(l,o?s:c,o);else{if("http://www.w3.org/2000/svg"==i)l=l.replace(/xlink(H|:h)/,"h").replace(/sName$/,"s");else if("width"!=l&&"height"!=l&&"href"!=l&&"list"!=l&&"form"!=l&&"tabIndex"!=l&&"download"!=l&&"rowSpan"!=l&&"colSpan"!=l&&"role"!=l&&"popover"!=l&&l in n)try{n[l]=null==t?"":t;break n}catch(n){}"function"==typeof t||(null==t||!1===t&&"-"!==l[4]?n.removeAttribute(l):n.setAttribute(l,"popover"==l&&1==t?"":t))}}function T(n){return function(t){if(this.l){var u=this.l[t.type+n];if(null==t.u)t.u=f++;else if(t.u<u.t)return;return u(l.event?l.event(t):t)}}}function O(n,t,u,i,o,e,r,f,c,s){var a,h,p,v,d,y,w,m,b,k,S,M,P,$,A,E,F=t.type;if(void 0!==t.constructor)return null;128&u.__u&&(c=!!(32&u.__u),e=[f=t.__e=u.__e]),(a=l.__b)&&a(t);n:if("function"==typeof F)try{if(m=t.props,b="prototype"in F&&F.prototype.render,k=(a=F.contextType)&&i[a.__c],S=a?k?k.props.value:a.__:i,u.__c?w=(h=t.__c=u.__c).__=h.__E:(b?t.__c=h=new F(m,S):(t.__c=h=new x(m,S),h.constructor=F,h.render=R),k&&k.sub(h),h.props=m,h.state||(h.state={}),h.context=S,h.__n=i,p=h.__d=!0,h.__h=[],h._sb=[]),b&&null==h.__s&&(h.__s=h.state),b&&null!=F.getDerivedStateFromProps&&(h.__s==h.state&&(h.__s=g({},h.__s)),g(h.__s,F.getDerivedStateFromProps(m,h.__s))),v=h.props,d=h.state,h.__v=t,p)b&&null==F.getDerivedStateFromProps&&null!=h.componentWillMount&&h.componentWillMount(),b&&null!=h.componentDidMount&&h.__h.push(h.componentDidMount);else{if(b&&null==F.getDerivedStateFromProps&&m!==v&&null!=h.componentWillReceiveProps&&h.componentWillReceiveProps(m,S),!h.__e&&(null!=h.shouldComponentUpdate&&!1===h.shouldComponentUpdate(m,h.__s,S)||t.__v===u.__v)){for(t.__v!==u.__v&&(h.props=m,h.state=h.__s,h.__d=!1),t.__e=u.__e,t.__k=u.__k,t.__k.some(function(n){n&&(n.__=t)}),M=0;M<h._sb.length;M++)h.__h.push(h._sb[M]);h._sb=[],h.__h.length&&r.push(h);break n}null!=h.componentWillUpdate&&h.componentWillUpdate(m,h.__s,S),b&&null!=h.componentDidUpdate&&h.__h.push(function(){h.componentDidUpdate(v,d,y)})}if(h.context=S,h.props=m,h.__P=n,h.__e=!1,P=l.__r,$=0,b){for(h.state=h.__s,h.__d=!1,P&&P(t),a=h.render(h.props,h.state,h.context),A=0;A<h._sb.length;A++)h.__h.push(h._sb[A]);h._sb=[]}else do{h.__d=!1,P&&P(t),a=h.render(h.props,h.state,h.context),h.state=h.__s}while(h.__d&&++$<25);h.state=h.__s,null!=h.getChildContext&&(i=g(g({},i),h.getChildContext())),b&&!p&&null!=h.getSnapshotBeforeUpdate&&(y=h.getSnapshotBeforeUpdate(v,d)),I(n,_(E=null!=a&&a.type===C&&null==a.key?a.props.children:a)?E:[E],t,u,i,o,e,r,f,c,s),h.base=t.__e,t.__u&=-161,h.__h.length&&r.push(h),w&&(h.__E=h.__=null)}catch(n){if(t.__v=null,c||null!=e){for(t.__u|=c?160:128;f&&8===f.nodeType&&f.nextSibling;)f=f.nextSibling;e[e.indexOf(f)]=null,t.__e=f}else t.__e=u.__e,t.__k=u.__k;l.__e(n,t,u)}else null==e&&t.__v===u.__v?(t.__k=u.__k,t.__e=u.__e):t.__e=j(u.__e,t,u,i,o,e,r,c,s);(a=l.diffed)&&a(t)}function V(n,t,u){t.__d=void 0;for(var i=0;i<u.length;i++)z(u[i],u[++i],u[++i]);l.__c&&l.__c(t,n),n.some(function(t){try{n=t.__h,t.__h=[],n.some(function(n){n.call(t)})}catch(n){l.__e(n,t.__v)}})}function j(t,u,i,o,e,r,f,c,s){var a,h,p,v,y,w,g,b=i.props,k=u.props,C=u.type;if("svg"===C?e="http://www.w3.org/2000/svg":"math"===C?e="http://www.w3.org/1998/Math/MathML":e||(e="http://www.w3.org/1999/xhtml"),null!=r)for(a=0;a<r.length;a++)if((y=r[a])&&"setAttribute"in y==!!C&&(C?y.localName===C:3===y.nodeType)){t=y,r[a]=null;break}if(null==t){if(null===C)return document.createTextNode(k);t=document.createElementNS(e,C,k.is&&k),c&&(l.__m&&l.__m(u,r),c=!1),r=null}if(null===C)b===k||c&&t.data===k||(t.data=k);else{if(r=r&&n.call(t.childNodes),b=i.props||d,!c&&null!=r)for(b={},a=0;a<t.attributes.length;a++)b[(y=t.attributes[a]).name]=y.value;for(a in b)if(y=b[a],"children"==a);else if("dangerouslySetInnerHTML"==a)p=y;else if(!(a in k)){if("value"==a&&"defaultValue"in k||"checked"==a&&"defaultChecked"in k)continue;L(t,a,null,y,e)}for(a in k)y=k[a],"children"==a?v=y:"dangerouslySetInnerHTML"==a?h=y:"value"==a?w=y:"checked"==a?g=y:c&&"function"!=typeof y||b[a]===y||L(t,a,y,b[a],e);if(h)c||p&&(h.__html===p.__html||h.__html===t.innerHTML)||(t.innerHTML=h.__html),u.__k=[];else if(p&&(t.innerHTML=""),I(t,_(v)?v:[v],u,i,o,"foreignObject"===C?"http://www.w3.org/1999/xhtml":e,r,f,r?r[0]:i.__k&&S(i,0),c,s),null!=r)for(a=r.length;a--;)m(r[a]);c||(a="value","progress"===C&&null==w?t.removeAttribute("value"):void 0!==w&&(w!==t[a]||"progress"===C&&!w||"option"===C&&w!==b[a])&&L(t,a,w,b[a],e),a="checked",void 0!==g&&g!==t[a]&&L(t,a,g,b[a],e))}return t}function z(n,t,u){try{if("function"==typeof n){var i="function"==typeof n.__u;i&&n.__u(),i&&null==t||(n.__u=n(t))}else n.current=t}catch(n){l.__e(n,u)}}function N(n,t,u){var i,o;if(l.unmount&&l.unmount(n),(i=n.ref)&&(i.current&&i.current!==n.__e||z(i,null,t)),null!=(i=n.__c)){if(i.componentWillUnmount)try{i.componentWillUnmount()}catch(n){l.__e(n,t)}i.base=i.__P=null}if(i=n.__k)for(o=0;o<i.length;o++)i[o]&&N(i[o],t,u||"function"!=typeof n.type);u||m(n.__e),n.__c=n.__=n.__e=n.__d=void 0}function R(n,l,t){return this.constructor(n,t)}function q(t,u,i){var o,e,r,f;l.__&&l.__(t,u),e=(o="function"==typeof i)?null:i&&i.__k||u.__k,r=[],f=[],O(u,t=(!o&&i||u).__k=b(C,null,[t]),e||d,d,u.namespaceURI,!o&&i?[i]:e?null:u.firstChild?n.call(u.childNodes):null,r,!o&&i?i:e?e.__e:u.firstChild,o,f),V(r,t,f)}n=y.slice,l={__e:function(n,l,t,u){for(var i,o,e;l=l.__;)if((i=l.__c)&&!i.__)try{if((o=i.constructor)&&null!=o.getDerivedStateFromError&&(i.setState(o.getDerivedStateFromError(n)),e=i.__d),null!=i.componentDidCatch&&(i.componentDidCatch(n,u||{}),e=i.__d),e)return i.__E=i}catch(l){n=l}throw n}},t=0,u=function(n){return null!=n&&null==n.constructor},x.prototype.setState=function(n,l){var t;t=null!=this.__s&&this.__s!==this.state?this.__s:this.__s=g({},this.state),"function"==typeof n&&(n=n(g({},t),this.props)),n&&g(t,n),null!=n&&this.__v&&(l&&this._sb.push(l),P(this))},x.prototype.forceUpdate=function(n){this.__v&&(this.__e=!0,n&&this.__h.push(n),P(this))},x.prototype.render=C,i=[],e="function"==typeof Promise?Promise.prototype.then.bind(Promise.resolve()):setTimeout,r=function(n,l){return n.__v.__b-l.__v.__b},$.__r=0,f=0,c=T(!1),s=T(!0),a=0,h={__proto__:null,render:q,hydrate:function n(l,t){q(l,t,n)},createElement:b,h:b,Fragment:C,createRef:function(){return{current:null}},isValidElement:u,Component:x,cloneElement:function(l,t,u){var i,o,e,r,f=g({},l.props);for(e in l.type&&l.type.defaultProps&&(r=l.type.defaultProps),t)"key"==e?i=t[e]:"ref"==e?o=t[e]:f[e]=void 0===t[e]&&void 0!==r?r[e]:t[e];return arguments.length>2&&(f.children=arguments.length>3?n.call(arguments,2):u),k(l.type,f,i||l.key,o||l.ref,null)},createContext:function(n,l){var t={__c:l="__cC"+a++,__:n,Consumer:function(n,l){return n.children(l)},Provider:function(n){var t,u;return this.getChildContext||(t=new Set,(u={})[l]=this,this.getChildContext=function(){return u},this.componentWillUnmount=function(){t=null},this.shouldComponentUpdate=function(n){this.props.value!==n.value&&t.forEach(function(n){n.__e=!0,P(n)})},this.sub=function(n){t.add(n);var l=n.componentWillUnmount;n.componentWillUnmount=function(){t&&t.delete(n),l&&l.call(n)}}),n.children}};return t.Provider.__=t.Consumer.contextType=t},toChildArray:function n(l,t){return t=t||[],null==l||"boolean"==typeof l||(_(l)?l.some(function(l){n(l,t)}):t.push(l)),t},options:l},typeof module<"u"?module.exports=h:self.preact=h});
+
+</script>
+<script>
+{
+const {h,Component:Base,render}=preact;
+class DCLogic extends Base{render(){return paint(TREE,this.renderVals())}}
+const look=(p,v)=>p==='true'?true:p==='false'?false:p.split('.').reduce((o,k)=>o==null?o:o[k],v);
+const HOLE=/\{\{\s*([\w.$]+)\s*\}\}/g,WHOLE=/^\{\{\s*([\w.$]+)\s*\}\}$/;
+const fill=(t,v)=>{const m=t.match(WHOLE);return m?look(m[1],v):t.replace(HOLE,(_,p)=>look(p,v)??'')};
+const kids=(n,v)=>[...n.childNodes].map(c=>paint(c,v));
+function paint(n,v){
+if(n.nodeType===3)return n.data.trim()||/^ +$/.test(n.data)?fill(n.data,v):null;
+if(n.nodeType!==1)return null;
+const a=k=>n.getAttribute(k);
+if(n.localName==='sc-if')return look(a('value').match(WHOLE)[1],v)?h(preact.Fragment,null,kids(n,v)):null;
+if(n.localName==='sc-for')return h(preact.Fragment,null,(look(a('list').match(WHOLE)[1],v)||[]).map((x,i)=>h(preact.Fragment,{key:i},kids(n,{...v,[a('as')]:x}))));
+const p={};
+for(const {name,value} of n.attributes){const x=fill(value,v);p[name]=name.startsWith('aria-')&&typeof x==='boolean'?String(x):x}
+return h(n.localName,p,kids(n,v));
+}
+
+const TREE=document.getElementById('t').content.firstElementChild;
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const start = 'chat';
+    this.names = ['Preséntate', 'Cuenta un logro', 'Preguntas difíciles', 'Por qué este cargo', 'Simulación final'];
+    this.sessions = {
+      2: { focus: 'Cuenta tus logros en pasado', ask: 'Welcome back, Camila! Tell me about your dashboard. What was the result?', good: 'I built a dashboard, and we saved ten hours every week.', bad: 'I build a dashboard, and we save ten hours every week.', reply: 'Great answer, Camila!', win: 'Así se cuenta un logro', note: 'Se entiende que ya lo hiciste.' },
+      3: { focus: 'Cuenta qué aprendiste', ask: 'Tell me about a mistake you made at work.', good: 'I sent a report with old data. Now I always check the dates.', reply: 'Honest and clear. Well done!', win: 'Buena respuesta', note: 'Contaste el error y lo que aprendiste.' },
+      4: { focus: 'Explica tu motivación', ask: 'Why do you want this job?', good: 'I want to grow and learn from an international team.', reply: 'That is a clear goal. Nice!', win: 'Se nota tu motivación', note: 'Fuiste breve y directa.' },
+      5: { focus: 'Pon todo en práctica', ask: 'Last question, Camila. Why should we hire you?', good: "I've worked with data for four years, and my last dashboard saved ten hours every week.", reply: 'Excellent. Good luck in your interview!', win: 'Terminaste la simulación', note: 'Cerraste con un resultado concreto.' }
+    };
+    this.timers = [];
+    const inTalk = start === 's2' || start === 'voz';
+    this.state = {
+      screen: start === 'chat' ? 0 : inTalk ? 2 : 1,
+      list: start === 'list', open: 0, notes: {}, sheet: start === 'route', lit: false,
+      session: 2, done: [1],
+      log: inTalk ? [{ cls: 'bot', text: this.sessions[2].ask }] : [],
+      phase: start === 's2' ? 'choose' : start === 'voz' ? 'live' : 'idle',
+      heard: start === 'voz' ? 'I built a dashboard, and we' : '', secs: start === 'voz' ? 3 : 0,
+      examples: false, hint: false
+    };
+  }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); this.hush(); }
+  componentDidUpdate(_, prev) {
+    if (prev && (prev.log !== this.state.log || prev.phase !== this.state.phase || prev.heard !== this.state.heard)) {
+      const el = document.querySelector('[data-talk]');
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: this.calm() ? 'auto' : 'smooth' });
+    }
+  }
+  calm() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  later(ms, fn) { this.timers.push(setTimeout(fn, ms)); }
+  say(msg, phase) { this.setState((s) => ({ log: s.log.concat(msg), phase })); }
+  start(n) {
+    const s = this.state;
+    if (n === s.session && s.phase !== 'idle' && !s.done.includes(n)) { this.setState({ screen: 2, sheet: false }); return; }
+    this.timers.forEach(clearTimeout); this.timers = []; this.hush();
+    this.setState({ screen: 2, sheet: false, session: n, log: [], phase: 'typing', hint: false, examples: false, heard: '' });
+    this.later(1000, () => this.say({ cls: 'bot', text: this.sessions[n].ask }, 'choose'));
+  }
+  upcoming() { const s = this.state; return [2, 3, 4, 5].find((n) => n > s.session && !s.done.includes(n)); }
+  current() {
+    const s = this.state;
+    if (!s.done.includes(s.session)) return s.session;
+    return this.upcoming() || [2, 3, 4, 5].find((n) => !s.done.includes(n));
+  }
+  hush() { clearInterval(this.words); clearInterval(this.tick); clearTimeout(this.quiet); }
+  listen(good) {
+    if (this.state.phase !== 'choose') return;
+    this.good = good;
+    this.line = this.sessions[this.state.session][good ? 'good' : 'bad'];
+    const parts = this.line.split(' ');
+    let n = 0;
+    this.setState({ phase: 'live', examples: false, heard: '', secs: 0 });
+    this.tick = setInterval(() => this.setState((s) => ({ secs: s.secs + 1 })), 1000);
+    this.quiet = setTimeout(() => {
+      this.words = setInterval(() => {
+        n += 1;
+        this.setState({ heard: parts.slice(0, n).join(' ') });
+        if (n === parts.length) { clearInterval(this.words); this.quiet = setTimeout(() => this.send(), 1200); }
+      }, 260);
+    }, 700);
+  }
+  cancel() { this.hush(); this.setState({ phase: 'choose', heard: '' }); }
+  send() {
+    if (this.state.phase !== 'live') return;
+    this.hush();
+    const good = this.good !== false;
+    const now = this.sessions[this.state.session], text = this.line || now.good;
+    this.setState((s) => ({ log: s.log.concat({ cls: 'me', text, time: '0:0' + Math.min(9, Math.max(3, s.secs)) }), phase: 'sent', hint: false, heard: '' }));
+    this.later(300, () => this.setState({ phase: 'typing' }));
+    this.later(1250, () => {
+      this.say({ cls: 'bot', text: good ? now.reply : 'Did this already happen?' }, good ? 'good' : 'choose');
+      this.setState((s) => (good ? { done: s.done.concat(s.session) } : { hint: true }));
+    });
+  }
+  toggle() {
+    const open = !this.state.list;
+    this.setState({ list: open });
+    if (open) this.later(120, () => {
+      const box = document.querySelector('[data-results]'), btn = document.querySelector('.more');
+      if (box && btn) box.scrollTo({ top: box.scrollTop + btn.getBoundingClientRect().top - box.getBoundingClientRect().top - 16, behavior: this.calm() ? 'auto' : 'smooth' });
+    });
+  }
+  open(e) {
+    this.opener = e.currentTarget;
+    this.setState({ sheet: true });
+    this.later(60, () => { const c = document.querySelector('[data-close]'); if (c) c.focus({ preventScroll: true }); });
+  }
+  close() {
+    this.setState({ sheet: false });
+    if (this.opener) this.opener.focus({ preventScroll: true });
+  }
+  dragStart(e) {
+    if (this.drag || e.target.closest('button')) return;
+    const head = e.currentTarget, sheet = head.closest('.sheet');
+    head.setPointerCapture(e.pointerId);
+    this.drag = { id: e.pointerId, y: e.clientY, t: performance.now(), dy: 0, sheet };
+    sheet.style.transition = 'none';
+  }
+  dragMove(e) {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    d.dy = e.clientY - d.y;
+    const y = d.dy > 0 ? d.dy : -Math.pow(-d.dy, 0.6);
+    d.sheet.style.transform = 'translateY(' + y + 'px)';
+  }
+  dragEnd(e) {
+    const d = this.drag;
+    if (!d || e.pointerId !== d.id) return;
+    this.drag = null;
+    const speed = d.dy / Math.max(1, performance.now() - d.t);
+    d.sheet.style.transition = '';
+    d.sheet.getBoundingClientRect();
+    d.sheet.style.transform = '';
+    if (d.dy > 160 || (d.dy > 12 && speed > 0.4)) this.close();
+  }
+  renderVals() {
+    const s = this.state, now = this.sessions[s.session], cur = this.current(), next = this.upcoming();
+    const pos = (i) => (s.screen === i ? 'on' : i > s.screen ? 'next' : 'prev');
+    const vals = {
+      chatCls: pos(0), resCls: pos(1) + (s.lit ? ' lit' : ''), s2Cls: pos(2),
+      toChat: () => this.setState({ screen: 0 }),
+      toResults: () => this.setState({ screen: 1, lit: true }),
+      toPractice: () => this.start(2),
+      openRoute: (e) => this.open(e), closeRoute: () => this.close(),
+      sheetKey: (e) => { if (e.key === 'Escape') this.close(); },
+      sheetCls: s.sheet ? 'on' : '',
+      dragStart: (e) => this.dragStart(e), dragMove: (e) => this.dragMove(e), dragEnd: (e) => this.dragEnd(e),
+      toggleList: () => this.toggle(), listOpen: s.list,
+      moreLabel: s.list ? 'Ocultar' : 'Ver otras 7 correcciones',
+      foldCls: s.list ? 'open' : '', chevCls: s.list ? 'up' : '',
+      details: [
+        { was: 'They do all the reports', now: 'They did all the reports' },
+        { was: 'I have 31 years', now: "I'm 31 years old" },
+        { was: 'We win more time', now: 'We gained more time' },
+        { was: 'For analyze', now: 'To analyze' },
+        { was: 'I can to learn', now: 'I can learn' },
+        { was: 'I am data analyst', now: 'I am a data analyst' },
+        { was: 'A international team', now: 'An international team' }
+      ],
+      sesLabel: 'Sesión ' + s.session + ' de 5', focus: now.focus,
+      log: s.log, typing: s.phase === 'typing',
+      live: s.phase === 'live', idle: s.phase === 'choose',
+      showMic: s.phase === 'live' || (s.phase === 'choose' && !s.examples),
+      showOpts: s.phase === 'choose' && s.examples,
+      options: [{ text: now.good, pick: () => this.listen(true) }].concat(now.bad ? [{ text: now.bad, pick: () => this.listen(false) }] : []),
+      showGood: s.phase === 'good', showHint: s.phase === 'choose' && s.hint,
+      showMeter: !(s.phase === 'choose' && s.hint), liveCls: s.phase === 'live' ? 'live' : '', heard: s.heard, clock: '0:0' + Math.min(9, s.secs),
+      micLabel: s.phase === 'live' ? 'Te escucho' : 'Toca para hablar',
+      tapMic: () => (s.phase === 'live' ? this.send() : this.listen(true)),
+      cancel: () => this.cancel(),
+      openExamples: () => this.setState({ examples: true }), closeExamples: () => this.setState({ examples: false }),
+      turnCls: s.phase === 'choose' || s.phase === 'live' || s.phase === 'good' ? 'ready' : '',
+      winTitle: now.win, winNote: now.note,
+      nextLabel: next ? 'Continuar con la sesión ' + next : 'Ver mi ruta',
+      goNext: (e) => (next ? this.start(next) : this.open(e)),
+      hasNext: !!cur, goCurrent: () => this.start(cur),
+      currentLabel: (s.phase !== 'idle' && cur === s.session ? 'Continuar' : 'Empezar') + ' la sesión ' + cur,
+      steps: this.names.map((name, i) => {
+        const n = i + 1, done = s.done.includes(n), here = n === cur;
+        return { n, name, done, pending: !done, here, can: !done && !here, go: () => this.start(n), goLabel: 'Ir a la sesión ' + n + ': ' + name,
+          weight: here ? 600 : 400, numCls: done ? 'ok' : here ? 'at' : '', rail: i === 0 ? 'none' : s.done.includes(i) && (done || here) ? 'lit' : '' };
+      })
+    };
+    for (let n = 1; n <= 5; n++) vals['g' + n] = s.done.includes(n) ? 'f' : n === s.session && s.phase !== 'idle' ? 's' : '';
+    [1, 2, 3, 4].forEach((n) => {
+      const on = !!s.notes[n];
+      vals['n' + n] = on; vals['nc' + n] = on ? 'up' : ''; vals['nf' + n] = on ? 'open' : '';
+      vals['note' + n] = () => this.setState((p) => ({ notes: { ...p.notes, [n]: !p.notes[n] } }));
+    });
+    [2, 3].forEach((n) => {
+      const on = s.open === n;
+      vals['o' + n] = on; vals['oc' + n] = on ? 'up' : ''; vals['of' + n] = on ? 'open' : '';
+      vals['open' + n] = () => this.setState({ open: on ? 0 : n });
+    });
+    return vals;
+  }
+}
+render(h(Component),document.getElementById('app'));
+}
+</script>
+</body>
+</html>
