@@ -26,9 +26,12 @@ position:relative;overflow:hidden;overflow:clip;background:#fff;color:var(--ink)
 .top{flex:none;display:flex;align-items:center;gap:4px;padding:14px 24px 10px;background:#fff}
 .note .chev{margin-left:auto}
 .app .note{width:100%;display:flex;align-items:center;gap:12px;min-height:32px;color:#22587A;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
-.item{border-bottom:1px solid var(--line)}
-.app .ask{display:grid;grid-template-columns:28px minmax(0,1fr) 18px;align-items:center;gap:12px;width:100%;min-height:68px;text-align:left;font-weight:500;color:var(--ink)}
-.ask .chev{color:#6F7F8C}
+.score{height:12px;margin-top:14px;border-radius:6px;background:#DDEAF3;overflow:hidden}
+.score i{display:block;width:70%;height:100%;border-radius:6px;background:var(--sky);transform-origin:left}
+.lit .score i{animation:wipe 600ms var(--inout) 260ms both}
+.app .wins{display:grid;gap:12px}
+.score + .wins{margin-top:18px}
+.wins li{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px}
 .app .play{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--blue);background:var(--tint)}
 .app .back{flex:none;width:44px;height:44px;margin-left:-12px;display:grid;place-items:center;border-radius:12px;color:var(--blue)}
 .app .route{flex:1;min-width:0;min-height:48px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:8px;border-radius:10px}
@@ -63,6 +66,7 @@ position:relative;overflow:hidden;overflow:clip;background:#fff;color:var(--ink)
 .fold.open{grid-template-rows:1fr;visibility:visible;opacity:1;transition-delay:0s}
 .fold > div{overflow:hidden;min-height:0}
 .app .more{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:14px;color:var(--blue);font-weight:500}
+.app .more.left{justify-content:flex-start;width:auto;align-self:flex-start;min-height:44px;margin-top:4px}
 .chev{transition:transform 260ms var(--out)}
 .chev.up{transform:rotate(180deg)}
 .enter{animation:enter 260ms var(--out) both}
@@ -116,7 +120,7 @@ position:relative;overflow:hidden;overflow:clip;background:#fff;color:var(--ink)
 .scr{transition:opacity 200ms ease,visibility 0s linear 200ms}
 .sheet{transform:none;opacity:0;transition:opacity 200ms ease,visibility 0s linear 200ms}.sheet.on{opacity:1;transition-duration:200ms,0s}
 .fold,.chev,.seg i{transition:none}
-.lit .hl::before,.sheet.on .rail i,.sheet.on .here,.dots i,.live .halo,.live .meter i,.caret{animation:none}
+.lit .hl::before,.lit .score i,.sheet.on .rail i,.sheet.on .here,.dots i,.live .halo,.live .meter i,.caret{animation:none}
 .mic svg{transition:opacity 180ms ease}.live .meter i{transform:scaleY(.6)}
 .enter{animation:soft 200ms ease both}
 }
@@ -181,25 +185,34 @@ body{background:#fff}
 </button>
 </header>
 <div class="body" data-results>
-<div style="display: flex; flex-direction: column; padding: 20px 24px 32px">
-<p style="display: flex; align-items: center; gap: 8px; color: #22587A; font-weight: 500"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="8"></circle><path d="m6.500 10.300 2.400 2.400 4.700-5"></path></svg>Contaste un resultado concreto</p>
-<h1 style="font-size: 28px; line-height: 1.15; font-weight: 700; margin-top: 20px">Tus mejoras</h1>
-<article style="margin-top: 24px; background: #EAF6FF; border-radius: 24px; padding: 24px">
-<p style="font-weight: 500; color: #22587A">Empieza por aquí</p>
-<h2 style="font-size: 23px; line-height: 1.2; font-weight: 700; margin-top: 6px">Cuenta tus logros en pasado</h2>
-<div class="pair" lang="en" style="margin-top: 22px"><p class="was">I make a dashboard</p><p class="now" style="font-size: 20px; margin-top: 2px">I <span class="hl">made</span> a dashboard</p></div>
-<p style="margin-top: 22px">Así se entiende que ya lo lograste.</p>
-</article>
-<div style="margin-top: 16px">
-<div class="item"><button class="ask" onClick="{{ open2 }}" aria-expanded="{{ o2 }}"><span class="num">2</span><span>Di cuánto tiempo llevas</span><svg class="chev {{ oc2 }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
-<div class="fold {{ of2 }}"><div><div style="padding: 0 0 20px 40px"><p class="was" lang="en">I work since four years</p><p class="now" lang="en">I've worked for four years</p><p style="margin-top: 8px; color: #56606B">Es de lo primero que te van a preguntar.</p></div></div></div></div>
-<div class="item"><button class="ask" onClick="{{ open3 }}" aria-expanded="{{ o3 }}"><span class="num">3</span><span>Di cómo se sintió alguien</span><svg class="chev {{ oc3 }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
-<div class="fold {{ of3 }}"><div><div style="padding: 0 0 20px 40px"><p class="was" lang="en">My boss was very exciting</p><p class="now" lang="en">My boss was very excited</p><p style="margin-top: 8px; color: #56606B"><span lang="en">Excited</span> es como se siente una persona.</p></div></div></div></div>
+<div style="display: flex; flex-direction: column; padding: 16px 24px 32px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+<h1 style="font-size: 20px; line-height: 1.2; font-weight: 700">Lo que hiciste bien</h1>
+<p style="flex: none; font-size: 14px; font-weight: 600; color: #22587A">7 de 10 objetivos</p>
 </div>
-<button class="more" style="margin-top: 16px" onClick="{{ toggleList }}" aria-expanded="{{ listOpen }}">{{ moreLabel }} <svg class="chev {{ chevCls }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
+<div class="score" role="img" aria-label="7 de 10 objetivos logrados"><i></i></div>
+<ul class="wins">
+<li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0066CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.500 4 4 8-9"></path></svg><span>Contaste un resultado concreto</span></li>
+<li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0066CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.500 4 4 8-9"></path></svg><span>Respondiste todas las preguntas</span></li>
+<li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0066CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.500 4 4 8-9"></path></svg><span>Explicaste tu motivación</span></li>
+</ul>
+<div class="fold {{ wfCls }}"><div><ul class="wins" style="padding-top: 12px">
+<li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0066CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.500 4 4 8-9"></path></svg><span>Hablaste de un proyecto propio</span></li>
+<li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0066CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.500 4 4 8-9"></path></svg><span>Comparaste el antes y el después</span></li>
+<li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0066CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.500 4 4 8-9"></path></svg><span>Mencionaste tu experiencia</span></li>
+<li><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0066CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10.500 4 4 8-9"></path></svg><span>Mostraste interés por el equipo</span></li>
+</ul></div></div>
+<button class="more left" onClick="{{ toggleWins }}" aria-expanded="{{ winsOpen }}">{{ winsLabel }} <svg class="chev {{ wcCls }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
+<h2 style="font-size: 20px; line-height: 1.2; font-weight: 700; margin-top: 20px">Tu próxima mejora</h2>
+<article style="margin-top: 14px; background: #EAF6FF; border-radius: 24px; padding: 22px 24px">
+<h3 style="font-size: 18px; line-height: 1.25; font-weight: 700">Cuenta tus logros en pasado</h3>
+<div class="pair" lang="en" style="margin-top: 16px"><p class="was">I make a dashboard</p><p class="now" style="font-size: 20px; margin-top: 2px">I <span class="hl">made</span> a dashboard</p></div>
+<p style="margin-top: 16px">Así se entiende que ya lo lograste.</p>
+</article>
+<button class="more" data-list style="margin-top: 12px" onClick="{{ toggleList }}" aria-expanded="{{ listOpen }}">{{ moreLabel }} <svg class="chev {{ chevCls }}" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.500 7 4.500 4.500L13.500 7"></path></svg></button>
 <div class="fold {{ foldCls }}"><div>
 <ul style="padding-top: 8px">
-<sc-for list="{{ details }}" as="d" hint-placeholder-count="7">
+<sc-for list="{{ details }}" as="d" hint-placeholder-count="9">
 <li lang="en" style="padding: 14px 0; border-bottom: 1px solid #E6EEF4"><p class="was">{{ d.was }}</p><p style="font-weight: 500">{{ d.now }}</p></li>
 </sc-for>
 </ul>
@@ -327,7 +340,7 @@ class Component extends DCLogic {
     const inTalk = start === 's2' || start === 'voz';
     this.state = {
       screen: start === 'chat' ? 0 : inTalk ? 2 : 1,
-      list: start === 'list', open: 0, notes: {}, sheet: start === 'route', lit: false,
+      list: start === 'list', wins: false, notes: {}, sheet: start === 'route', lit: false,
       session: 2, done: [1],
       log: inTalk ? [{ cls: 'bot', text: this.sessions[2].ask }] : [],
       phase: start === 's2' ? 'choose' : start === 'voz' ? 'live' : 'idle',
@@ -392,7 +405,7 @@ class Component extends DCLogic {
     const open = !this.state.list;
     this.setState({ list: open });
     if (open) this.later(120, () => {
-      const box = document.querySelector('[data-results]'), btn = document.querySelector('.more');
+      const box = document.querySelector('[data-results]'), btn = document.querySelector('[data-list]');
       if (box && btn) box.scrollTo({ top: box.scrollTop + btn.getBoundingClientRect().top - box.getBoundingClientRect().top - 16, behavior: this.calm() ? 'auto' : 'smooth' });
     });
   }
@@ -442,9 +455,14 @@ class Component extends DCLogic {
       sheetCls: s.sheet ? 'on' : '',
       dragStart: (e) => this.dragStart(e), dragMove: (e) => this.dragMove(e), dragEnd: (e) => this.dragEnd(e),
       toggleList: () => this.toggle(), listOpen: s.list,
-      moreLabel: s.list ? 'Ocultar' : 'Ver otras 7 correcciones',
+      moreLabel: s.list ? 'Ocultar' : 'Ver otras 9 correcciones',
       foldCls: s.list ? 'open' : '', chevCls: s.list ? 'up' : '',
+      winsOpen: s.wins, wfCls: s.wins ? 'open' : '', wcCls: s.wins ? 'up' : '',
+      winsLabel: s.wins ? 'Ver menos' : 'Ver los 7 logros',
+      toggleWins: () => this.setState({ wins: !s.wins }),
       details: [
+        { was: 'I work since four years', now: "I've worked for four years" },
+        { was: 'My boss was very exciting', now: 'My boss was very excited' },
         { was: 'They do all the reports', now: 'They did all the reports' },
         { was: 'I have 31 years', now: "I'm 31 years old" },
         { was: 'We win more time', now: 'We gained more time' },
@@ -482,11 +500,6 @@ class Component extends DCLogic {
       const on = !!s.notes[n];
       vals['n' + n] = on; vals['nc' + n] = on ? 'up' : ''; vals['nf' + n] = on ? 'open' : '';
       vals['note' + n] = () => this.setState((p) => ({ notes: { ...p.notes, [n]: !p.notes[n] } }));
-    });
-    [2, 3].forEach((n) => {
-      const on = s.open === n;
-      vals['o' + n] = on; vals['oc' + n] = on ? 'up' : ''; vals['of' + n] = on ? 'open' : '';
-      vals['open' + n] = () => this.setState({ open: on ? 0 : n });
     });
     return vals;
   }
